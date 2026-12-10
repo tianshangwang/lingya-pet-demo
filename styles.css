@@ -333,6 +333,7 @@ body {
 .chat-messages { flex: 1; overflow-y: auto; padding: 16px 0; display: flex; flex-direction: column; gap: 10px; }
 .message { max-width: 78%; padding: 11px 13px; border-radius: 15px; font-size: 12px; line-height: 1.55; }
 .message.pet { align-self: flex-start; background: white; border-radius: 5px 15px 15px 15px; }
+.message.thinking { color: var(--muted); animation: breathe 1.3s ease-in-out infinite; }
 .message.user { align-self: flex-end; background: var(--ink); color: white; border-radius: 15px 5px 15px 15px; }
 .chat-form { display: flex; gap: 8px; }
 .chat-form input { flex: 1; }
@@ -356,6 +357,7 @@ body {
 @keyframes petFloat { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-9px) rotate(1deg); } }
 @keyframes petReact { 0%,100% { transform: translateY(0) rotate(0); } 28% { transform: translateY(-16px) rotate(-4deg) scale(1.04); } 58% { transform: translateY(-4px) rotate(4deg) scale(.98); } 78% { transform: translateY(-9px) rotate(-2deg); } }
 @keyframes pulse { 50% { transform: scale(1.25) rotate(10deg); } }
+@keyframes breathe { 50% { opacity: .48; } }
 @keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (min-width: 680px) {

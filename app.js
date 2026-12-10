@@ -1,4 +1,5 @@
 const STORAGE_KEY = 'lingya-pet-v2';
+const CHAT_API = 'https://lingya-api-wtjogpjfpu.cn-beijing.fcapp.run/api/chat';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -25,9 +26,15 @@ let pendingConfirmedMemory = '';
 let state = loadState();
 let activeView = 'home';
 let activeMemoryFilter = 'all';
+let chatPending = false;
+
+function createPetId() {
+  return globalThis.crypto?.randomUUID?.() || `pet-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 function defaultState() {
   return {
+    petId: createPetId(),
     created: false,
     mode: 'original',
     petName: '绒芽',
@@ -504,27 +511,75 @@ memoryPhoto.addEventListener('change', async () => {
 });
 
 function renderChat() {
-  chatMessages.innerHTML = state.messages.map(message => `<div class="message ${message.role}">${escapeHtml(message.text)}</div>`).join('');
+  const pendingMessage = chatPending ? '<div class="message pet thinking">正在认真听你说…</div>' : '';
+  chatMessages.innerHTML = state.messages.map(message => `<div class="message ${message.role}">${escapeHtml(message.text)}</div>`).join('') + pendingMessage;
   chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
-$('#chatForm').addEventListener('submit', (event) => {
+$('#chatForm').addEventListener('submit', async (event) => {
   event.preventDefault();
   const input = $('#chatInput');
   const text = input.value.trim();
-  if (!text) return;
+  if (!text || chatPending) return;
   state.messages.push({ role: 'user', text });
   const learned = learnMemory(text);
   state.bond = clamp(state.bond + 2);
   if (state.mode === 'real' && learned) state.fidelity = clamp(state.fidelity + 5);
-  state.messages.push({ role: 'pet', text: agentReply(text) });
-  state.messages = state.messages.slice(-24);
   input.value = '';
   saveState();
-  render();
+  chatPending = true;
+  renderChat();
   openChat();
+
+  let reply;
+  try {
+    reply = await requestAIReply(text);
+  } catch (error) {
+    console.warn('实时 AI 对话暂不可用，切换到本地回应', error);
+    reply = agentReply(text);
+    notify('网络暂时不稳定，已切换到本地陪伴');
+  } finally {
+    chatPending = false;
+  }
+
+  state.messages.push({ role: 'pet', text: reply });
+  state.messages = state.messages.slice(-24);
+  saveState();
+  render();
   if (learned) showMemoryConfirm(learned);
 });
+
+async function requestAIReply(message) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30_000);
+  try {
+    const response = await fetch(CHAT_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        petId: state.petId,
+        message,
+        pet: {
+          name: state.petName,
+          ownerName: state.ownerName,
+          species: state.species,
+          trait: state.trait,
+          habit: state.habit,
+          favorite: state.favorite,
+          day: state.day
+        },
+        messages: state.messages.slice(0, -1).slice(-12),
+        memories: state.memories.slice(-24)
+      }),
+      signal: controller.signal
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.reply) throw new Error(data.error || `HTTP ${response.status}`);
+    return data.reply;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 function learnMemory(text) {
   const patterns = state.mode === 'real' ? [
