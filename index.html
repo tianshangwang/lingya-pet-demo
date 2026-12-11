@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f2e9">
   <meta name="description" content="原创AI数字宠物孵化、真实宠物数字分身与成长原型">
   <title>灵芽 · AI数字生命原型</title>
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -235,13 +235,22 @@
   <div class="sheet-backdrop hidden" id="chatBackdrop"></div>
   <section class="chat-sheet hidden" id="chatSheet" aria-label="和宠物聊天">
     <div class="sheet-handle"></div>
-    <div class="chat-head"><div><strong id="chatPetName">绒芽</strong><small>正在认真听你说</small></div><button id="closeChat">×</button></div>
+    <div class="chat-head">
+      <div class="chat-identity"><span class="chat-avatar">芽</span><span><strong id="chatPetName">绒芽</strong><small>正在认真听你说</small></span></div>
+      <div class="chat-head-actions"><span class="ai-status" id="aiStatus"><i></i><b>千问在线</b></span><button id="closeChat" aria-label="关闭对话">×</button></div>
+    </div>
     <div class="memory-confirm hidden" id="memoryConfirm">
       <div><small>AI 准备记住</small><p id="memoryConfirmText"></p></div>
       <div><button type="button" id="memoryConfirmEdit">修改</button><button type="button" id="memoryConfirmOk">正确</button></div>
     </div>
     <div class="chat-messages" id="chatMessages"></div>
-    <form class="chat-form" id="chatForm"><input id="chatInput" placeholder="告诉它你今天发生了什么…" autocomplete="off"><button>发送</button></form>
+    <div class="quick-prompts" id="chatQuickPrompts" aria-label="快捷提问">
+      <button type="button" data-prompt="你能做什么？">你能做什么？</button>
+      <button type="button" data-prompt="今天陪我聊一会儿">陪我聊聊</button>
+      <button type="button" data-prompt="我想让你记住一件事：">记住一件事</button>
+    </div>
+    <form class="chat-form" id="chatForm"><input id="chatInput" maxlength="500" placeholder="告诉它你今天发生了什么…" autocomplete="off"><button id="chatSubmit"><span>发送</span><i>↑</i></button></form>
+    <p class="chat-disclaimer">AI 可能出错，重要信息请自行确认</p>
   </section>
 
   <div class="modal-backdrop hidden" id="modalBackdrop">
@@ -261,6 +270,6 @@
   </div>
 
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

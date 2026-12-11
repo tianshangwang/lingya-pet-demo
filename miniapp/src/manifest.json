@@ -1,0 +1,19 @@
+{
+  "name": "灵芽",
+  "appid": "__UNI__LINGYA",
+  "description": "会成长、会记住你的 AI 数字生命",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "mp-weixin": {
+    "appid": "",
+    "setting": { "urlCheck": true, "es6": true, "minified": true },
+    "usingComponents": true
+  },
+  "mp-toutiao": {
+    "appid": "",
+    "setting": { "urlCheck": true, "es6": true, "minified": true }
+  },
+  "uniStatistics": { "enable": false },
+  "vueVersion": "3"
+}

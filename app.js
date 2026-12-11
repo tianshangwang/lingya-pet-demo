@@ -27,6 +27,7 @@ let state = loadState();
 let activeView = 'home';
 let activeMemoryFilter = 'all';
 let chatPending = false;
+let aiMode = 'online';
 
 function createPetId() {
   return globalThis.crypto?.randomUUID?.() || `pet-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -158,6 +159,8 @@ $('#petForm').addEventListener('submit', (event) => {
   const petName = $('#petName').value.trim();
   const ownerName = $('#ownerName').value.trim();
   if (!petName || !ownerName) return notify('请先填写名字');
+  if (!/[\p{L}\p{Script=Han}]/u.test(petName)) return notify('宠物名至少要包含一个文字');
+  if (!/[\p{L}\p{Script=Han}]/u.test(ownerName)) return notify('称呼至少要包含一个文字');
   if (selectedMode === 'real' && !pendingPhoto) return notify('请先上传宠物照片');
 
   state = {
@@ -413,6 +416,7 @@ $('#advanceDay').addEventListener('click', () => {
 function openChat() {
   chatSheet.classList.remove('hidden');
   chatBackdrop.classList.remove('hidden');
+  document.body.classList.add('chat-open');
   setTimeout(() => $('#chatInput').focus(), 80);
 }
 
@@ -420,6 +424,7 @@ function closeChat() {
   chatSheet.classList.add('hidden');
   chatBackdrop.classList.add('hidden');
   memoryConfirm.classList.add('hidden');
+  document.body.classList.remove('chat-open');
 }
 
 $('#closeChat').addEventListener('click', closeChat);
@@ -511,10 +516,27 @@ memoryPhoto.addEventListener('change', async () => {
 });
 
 function renderChat() {
-  const pendingMessage = chatPending ? '<div class="message pet thinking">正在认真听你说…</div>' : '';
-  chatMessages.innerHTML = state.messages.map(message => `<div class="message ${message.role}">${escapeHtml(message.text)}</div>`).join('') + pendingMessage;
+  const pendingMessage = chatPending ? '<div class="message-row pet"><span class="message-avatar">芽</span><div class="message pet thinking" aria-label="正在思考"><i></i><i></i><i></i></div></div>' : '';
+  chatMessages.innerHTML = state.messages.map(message => `<div class="message-row ${message.role}"><span class="message-avatar">${message.role === 'pet' ? '芽' : '我'}</span><div class="message ${message.role}">${escapeHtml(message.text)}</div></div>`).join('') + pendingMessage;
+  const input = $('#chatInput');
+  const submit = $('#chatSubmit');
+  input.disabled = chatPending;
+  submit.disabled = chatPending;
+  submit.classList.toggle('loading', chatPending);
+  submit.querySelector('span').textContent = chatPending ? '思考中' : '发送';
+  $('#aiStatus').className = `ai-status ${aiMode === 'local' ? 'local' : ''}`;
+  $('#aiStatus').querySelector('b').textContent = aiMode === 'local' ? '本地陪伴' : '千问在线';
   chatMessages.scrollTop = chatMessages.scrollHeight;
 }
+
+$('#chatQuickPrompts').addEventListener('click', event => {
+  const button = event.target.closest('[data-prompt]');
+  if (!button || chatPending) return;
+  const input = $('#chatInput');
+  input.value = button.dataset.prompt;
+  if (button.dataset.prompt.endsWith('：')) return input.focus();
+  $('#chatForm').requestSubmit();
+});
 
 $('#chatForm').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -534,9 +556,11 @@ $('#chatForm').addEventListener('submit', async (event) => {
   let reply;
   try {
     reply = await requestAIReply(text);
+    aiMode = 'online';
   } catch (error) {
     console.warn('实时 AI 对话暂不可用，切换到本地回应', error);
     reply = agentReply(text);
+    aiMode = 'local';
     notify('网络暂时不稳定，已切换到本地陪伴');
   } finally {
     chatPending = false;
@@ -547,6 +571,11 @@ $('#chatForm').addEventListener('submit', async (event) => {
   saveState();
   render();
   if (learned) showMemoryConfirm(learned);
+  if (!chatSheet.classList.contains('hidden')) $('#chatInput').focus();
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !chatSheet.classList.contains('hidden')) closeChat();
 });
 
 async function requestAIReply(message) {
@@ -608,7 +637,9 @@ function learnMemory(text) {
       return '';
     }
   }
-  if (state.mode === 'real' && text.length >= 6) {
+  const asksQuestion = /[？?]$/.test(text) || /^(你|能不能|可以|可不可以|为什么|怎么|怎样|什么|谁|哪里|是否)/.test(text);
+  const hasMemorySignal = /记住|它叫|它是|它会|它有|它最|每天|每次|曾经|以前|之前|第一次|故事|习惯/.test(text);
+  if (state.mode === 'real' && text.length >= 6 && !asksQuestion && hasMemorySignal) {
     const memory = `主人补充：${text.replace(/[。！!？?]$/, '')}`;
     state.memories.push(memory);
     return memory;
