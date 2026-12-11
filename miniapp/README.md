@@ -4,7 +4,7 @@
 
 ## 首次配置
 
-1. 在 `src/manifest.json` 中填写 `mp-weixin.appid` 和 `mp-toutiao.appid`。
+1. 微信 AppID 已配置；申请抖音小程序后，在 `src/manifest.json` 中填写 `mp-toutiao.appid`。
 2. 在微信公众平台和抖音开放平台，把 `https://lingya-api-wtjogpjfpu.cn-beijing.fcapp.run` 加入 request 合法域名/网络请求域名。
 3. 安装依赖：`npm install`。
 
